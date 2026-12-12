@@ -10,16 +10,26 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, typography, spacing, borderRadius, shadows } from '../../src/theme/tokens';
 import { Button, Icon } from '../../src/components/common';
+import { useStayraStore } from '../../src/stores/useStayraStore';
+import { ApiClient } from '../../src/services/api';
 
 export default function OtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const phone = (params.phone as string) || '9876543210';
+  const phone = (params.phone as string) || '9876543220';
+  const debugOtp = (params.debugOtp as string) || '123456';
+  const { setSession } = useStayraStore();
 
   const [otp, setOtp] = useState(['1', '2', '3', '4', '5', '6']);
   const [timer, setTimer] = useState(28);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (debugOtp && debugOtp.length === 6) {
+      setOtp(debugOtp.split(''));
+    }
+  }, [debugOtp]);
 
   useEffect(() => {
     if (timer > 0) {
@@ -28,7 +38,7 @@ export default function OtpScreen() {
     }
   }, [timer]);
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     const fullCode = otp.join('');
     if (fullCode.length < 6) {
       setError('Please enter all 6 digits');
@@ -38,10 +48,33 @@ export default function OtpScreen() {
     setLoading(true);
     setError('');
 
-    setTimeout(() => {
+    try {
+      const session = await ApiClient.verifyOtp(phone, fullCode);
+      setSession(session);
+      if (session.user.role === 'OWNER') {
+        router.replace('/(owner)');
+      } else if (session.user.role === 'RESIDENT' && session.residentProfile?.stayraResidentId) {
+        router.replace('/(resident)');
+      } else {
+        router.push('/(auth)/select-role' as any);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Invalid verification code');
+    } finally {
       setLoading(false);
-      router.push('/(auth)/select-role' as any);
-    }, 600);
+    }
+  };
+
+  const handleResend = async () => {
+    try {
+      setTimer(30);
+      const res = await ApiClient.sendOtp(phone);
+      if (res.debugOtp) {
+        setOtp(res.debugOtp.split(''));
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to resend OTP');
+    }
   };
 
   const handleDigitChange = (index: number, val: string) => {
@@ -102,7 +135,7 @@ export default function OtpScreen() {
               Resend code in <Text style={styles.timerBold}>{timer}s</Text>
             </Text>
           ) : (
-            <TouchableOpacity onPress={() => setTimer(30)}>
+            <TouchableOpacity onPress={handleResend}>
               <Text style={styles.resendAction}>Resend OTP SMS</Text>
             </TouchableOpacity>
           )}

@@ -25,6 +25,6 @@ export const refreshTokenSchema = z.object({
   refreshToken: z.string().min(20, 'Invalid refresh token'),
 });
 
-export type SendOtpInput = z.infer<typeof sendOtpSchema>;
-export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
-export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
+export type SendOtpInput = z.input<typeof sendOtpSchema>;
+export type VerifyOtpInput = z.input<typeof verifyOtpSchema>;
+export type RefreshTokenInput = z.input<typeof refreshTokenSchema>;

@@ -13,36 +13,55 @@ import { useRouter } from 'expo-router';
 import { colors, typography, spacing, borderRadius, shadows } from '../../src/theme/tokens';
 import { Input, Button, Icon } from '../../src/components/common';
 import { useStayraStore } from '../../src/stores/useStayraStore';
+import { ApiClient } from '../../src/services/api';
 
 export default function LoginScreen() {
-  const [phone, setPhone] = useState('9876543210');
+  const [phone, setPhone] = useState('9876543220');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const { setRole } = useStayraStore();
+  const { setRole, setSession } = useStayraStore();
 
-  const handleSendOtp = () => {
+  const handleSendOtp = async () => {
     if (phone.trim().length < 10) {
       setError('Please enter a valid 10-digit mobile number');
       return;
     }
     setError('');
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const res = await ApiClient.sendOtp(phone);
       router.push({
         pathname: '/(auth)/otp',
-        params: { phone },
+        params: { phone, debugOtp: res.debugOtp || '123456' },
       } as any);
-    }, 600);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to send verification code. Please check your network.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleQuickLogin = (role: 'RESIDENT' | 'OWNER') => {
-    setRole(role);
-    if (role === 'OWNER') {
-      router.replace('/(owner)');
-    } else {
-      router.replace('/(resident)');
+  const handleQuickLogin = async (role: 'RESIDENT' | 'OWNER') => {
+    setLoading(true);
+    try {
+      const demoPhone = role === 'OWNER' ? '9876543211' : '9876543220';
+      const session = await ApiClient.verifyOtp(demoPhone, '123456', role);
+      setSession(session);
+      if (role === 'OWNER') {
+        router.replace('/(owner)');
+      } else {
+        router.replace('/(resident)');
+      }
+    } catch {
+      setRole(role);
+      if (role === 'OWNER') {
+        router.replace('/(owner)');
+      } else {
+        router.replace('/(resident)');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { AuthSessionResponse, UserRole } from '@stayra/shared-types';
 import {
   Property,
   Tenancy,
@@ -10,7 +11,7 @@ import {
   mockComplaints,
 } from '../data/mockData';
 
-export type UserRole = 'RESIDENT' | 'OWNER';
+export type { UserRole };
 
 interface SearchFilters {
   city: string;
@@ -27,6 +28,10 @@ interface SearchFilters {
 interface StayraState {
   currentRole: UserRole;
   setRole: (role: UserRole) => void;
+
+  // Authenticated Session
+  session: AuthSessionResponse | null;
+  setSession: (session: AuthSessionResponse | null) => void;
 
   // Discovery & Filtering
   properties: Property[];
@@ -70,6 +75,13 @@ const initialFilters: SearchFilters = {
 export const useStayraStore = create<StayraState>((set) => ({
   currentRole: 'RESIDENT',
   setRole: (role) => set({ currentRole: role }),
+
+  session: null,
+  setSession: (session) =>
+    set({
+      session,
+      currentRole: (session?.user.role as UserRole) || 'RESIDENT',
+    }),
 
   properties: mockProperties,
   filters: initialFilters,
