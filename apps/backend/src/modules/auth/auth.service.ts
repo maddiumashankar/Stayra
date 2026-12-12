@@ -8,6 +8,7 @@ import {
   UserRole,
 } from '@stayra/shared-types';
 import { VerifyOtpInput } from '@stayra/validation-schemas';
+import { resolveJwtSecret } from './jwt-secret.util';
 
 interface StoredOtp {
   code: string;
@@ -115,9 +116,7 @@ export class AuthService {
 
   async refreshToken(refreshToken: string): Promise<AuthTokens> {
     try {
-      const refreshSecret =
-        this.configService.get<string>('JWT_REFRESH_SECRET') ||
-        'stayra_jwt_super_secret_refresh_key_development_only_change_in_prod_512';
+      const refreshSecret = resolveJwtSecret(this.configService, 'JWT_REFRESH_SECRET');
 
       const payload = this.jwtService.verify(refreshToken, { secret: refreshSecret });
       const user = await this.prisma.user.findUnique({
@@ -156,12 +155,8 @@ export class AuthService {
   private generateTokens(userId: string, phoneNumber: string, role: UserRole): AuthTokens {
     const payload = { sub: userId, phoneNumber, role };
 
-    const accessSecret =
-      this.configService.get<string>('JWT_ACCESS_SECRET') ||
-      'stayra_jwt_super_secret_access_key_development_only_change_in_prod_512';
-    const refreshSecret =
-      this.configService.get<string>('JWT_REFRESH_SECRET') ||
-      'stayra_jwt_super_secret_refresh_key_development_only_change_in_prod_512';
+    const accessSecret = resolveJwtSecret(this.configService, 'JWT_ACCESS_SECRET');
+    const refreshSecret = resolveJwtSecret(this.configService, 'JWT_REFRESH_SECRET');
 
     const accessToken = this.jwtService.sign(payload, {
       secret: accessSecret,

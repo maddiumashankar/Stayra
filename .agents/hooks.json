@@ -1,0 +1,17 @@
+{
+  "stayra-security-write-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.nvm/versions/node/v20.20.2/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\" node ./hooks/pre-write-guard.mjs'",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

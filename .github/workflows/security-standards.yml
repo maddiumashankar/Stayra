@@ -1,0 +1,46 @@
+name: Stayra Security & Standardization Gate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  security-and-quality:
+    name: Security Scan, Type Check, Build & Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: Security & Standardization Scan
+        run: npm run security:scan
+
+      - name: Build Shared Packages & Monorepo
+        run: npm run build
+
+      - name: TypeScript Strict Type Check
+        run: npm run type-check
+
+      - name: Run Unit Tests
+        run: npm test
+
+      - name: Dependency Vulnerability Audit (Advisory)
+        run: npm audit --audit-level=high
+        continue-on-error: true
